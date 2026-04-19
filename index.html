@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Todo App</title>
+</head>
+
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 60px 20px;
+  }
+
+  #app {
+    background: white;
+    border-radius: 20px;
+    padding: 36px;
+    width: 100%;
+    max-width: 520px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+
+  h1 {
+    text-align: center;
+    margin-bottom: 28px;
+    color: #333;
+    font-size: 28px;
+    letter-spacing: 1px;
+  }
+
+  h1 span {
+    color: #667eea;
+  }
+
+  #input-area {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  #todo-input {
+    flex: 1;
+    padding: 12px 16px;
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    font-size: 15px;
+    outline: none;
+    transition: border 0.2s;
+    color: #333;
+  }
+
+  #todo-input:focus {
+    border-color: #667eea;
+  }
+
+  #add-btn {
+    padding: 12px 22px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 22px;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    line-height: 1;
+  }
+
+  #add-btn:hover {
+    opacity: 0.9;
+    transform: scale(1.05);
+  }
+
+  #todo-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .todo-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: #f7f8fc;
+    border: 1px solid #ebebeb;
+    transition: box-shadow 0.2s;
+  }
+
+  .todo-item:hover {
+    box-shadow: 0 4px 12px rgba(102,126,234,0.15);
+  }
+
+  .todo-item input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #667eea;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .todo-item span {
+    flex: 1;
+    font-size: 15px;
+    color: #333;
+    transition: color 0.2s;
+  }
+
+  .todo-item.done span {
+    text-decoration: line-through;
+    color: #bbb;
+  }
+
+  .delete-btn {
+    background: none;
+    color: #ccc;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    transition: color 0.2s;
+    line-height: 1;
+    padding: 0 4px;
+  }
+
+  .delete-btn:hover {
+    color: #ff4d4d;
+  }
+
+  #stats {
+    margin-top: 20px;
+    text-align: center;
+    font-size: 13px;
+    color: #aaa;
+  }
+
+  #filters {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .filter-btn {
+    flex: 1;
+    padding: 8px;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    background: white;
+    color: #aaa;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .filter-btn.active {
+    border-color: #667eea;
+    color: #667eea;
+    font-weight: bold;
+  }
+</style>
+
+<body>
+  <div id="app">
+    <h1>✅ <span>Yapılacaklar</span></h1>
+
+    <div id="input-area">
+      <input type="text" id="todo-input" placeholder="Yeni görev ekle..." />
+      <button id="add-btn">+</button>
+    </div>
+
+    <div id="filters">
+      <button class="filter-btn active" onclick="setFilter('all', event)">Tümü</button>
+      <button class="filter-btn" onclick="setFilter('active', event)">Aktif</button>
+      <button class="filter-btn" onclick="setFilter('done', event)">Tamamlanan</button>
+    </div>
+
+    <ul id="todo-list"></ul>
+    <div id="stats"></div>
+  </div>
+
+  <script>
+    const input = document.getElementById('todo-input');
+    const addBtn = document.getElementById('add-btn');
+    const list = document.getElementById('todo-list');
+    const stats = document.getElementById('stats');
+
+    let todos = JSON.parse(localStorage.getItem('todos')) || [];
+    let currentFilter = 'all';
+
+    function setFilter(filter, e) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+      e.target.classList.add('active');
+      render();
+    }
+
+    function save() {
+      localStorage.setItem('todos', JSON.stringify(todos));
+    }
+
+    function render() {
+      list.innerHTML = '';
+
+      const filtered = todos.filter(t => {
+        if (currentFilter === 'active') return !t.done;
+        if (currentFilter === 'done') return t.done;
+        return true;
+      });
+
+      filtered.forEach((todo) => {
+        const index = todos.indexOf(todo);
+        const li = document.createElement('li');
+        li.className = 'todo-item' + (todo.done ? ' done' : '');
+
+        li.innerHTML = `
+          <input type="checkbox" ${todo.done ? 'checked' : ''} onchange="toggle(${index})"/>
+          <span>${todo.text}</span>
+          <button class="delete-btn" onclick="remove(${index})">🗑️</button>
+        `;
+
+        list.appendChild(li);
+      });
+
+      const done = todos.filter(t => t.done).length;
+      stats.textContent = todos.length === 0
+        ? ''
+        : `${done} / ${todos.length} tamamlandı`;
+    }
+
+    function addTodo() {
+      const text = input.value.trim();
+      if (!text) return;
+      todos.push({ text, done: false });
+      input.value = '';
+      save();
+      render();
+    }
+
+    function toggle(index) {
+      todos[index].done = !todos[index].done;
+      save();
+      render();
+    }
+
+    function remove(index) {
+      todos.splice(index, 1);
+      save();
+      render();
+    }
+
+    addBtn.addEventListener('click', addTodo);
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addTodo();
+    });
+
+    render();
+  </script>
+</body>
+</html>
